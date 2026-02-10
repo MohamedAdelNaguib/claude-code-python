@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 
 from openai import OpenAI
 
@@ -9,8 +10,6 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 
 
 def read_file(tool_call) -> str:
-    import json
-
     arguments = json.loads(tool_call.function.arguments)
     file_path = arguments.get("file_path")
     with open(file_path, "r") as f:
