@@ -8,6 +8,14 @@ API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 
 
+def read_file(tool_call) -> str:
+    import json
+
+    arguments = json.loads(tool_call.function.arguments)
+    file_path = arguments.get("file_path")
+    with open(file_path, "r") as f:
+        return f.read()
+
 
 
 def main():
@@ -50,12 +58,8 @@ def main():
     if chat.choices[0].message.tool_calls:
         tool_call = chat.choices[0].message.tool_calls[0]
         if tool_call.function.name == "Read":
-            import json
+            print(read_file(tool_call))
 
-            arguments = json.loads(tool_call.function.arguments)
-            file_path = arguments.get("file_path")
-            with open(file_path, "r") as f:
-                print(f.read())
     else:
         # TODO: Uncomment the following line to pass the first stage
         print(chat.choices[0].message.content)
