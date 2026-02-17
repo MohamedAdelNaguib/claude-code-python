@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 import json
+import subprocess
 
 from openai import OpenAI
 
@@ -18,9 +19,14 @@ def write_file(file_path: str, content: str) -> str:
         f.write(content)
     return f"File written to {file_path}"
 
+def execute_bash(command: str) -> str:
+    result = subprocess.run(command, shell=True, capture_output=True, text=True)
+    return result.stdout + result.stderr
+
 TOOLS = {
     "Read": read_file,
     "Write": write_file,
+    "Bash": execute_bash,
 }
 
 tools = [{
@@ -60,10 +66,25 @@ tools = [{
                     "required": ["file_path", "content"]
                 }
             }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute a shell command",
+                "parameters": {
+                    "type": "object",
+                    "required": ["command"],
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "The command to execute"
+                        }
+                    }
+                }
+            }
         }
         ]
-
-
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
@@ -79,7 +100,7 @@ def main():
             model="anthropic/claude-haiku-4.5",
             messages=messages,
             tools=tools
-    )
+        )
 
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
