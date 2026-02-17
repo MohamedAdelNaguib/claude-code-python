@@ -22,22 +22,7 @@ TOOLS = {
     "Write": write_file,
 }
 
-
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("-p", required=True)
-    args = p.parse_args()
-
-    if not API_KEY:
-        raise RuntimeError("OPENROUTER_API_KEY is not set")
-
-    client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-    messages = [{"role": "user", "content": args.p}]
-    while True:
-        chat = client.chat.completions.create(
-            model="anthropic/claude-haiku-4.5",
-            messages=messages,
-            tools=[{
+tools = [{
             "type": "function",
             "function": {
                 "name": "Read",
@@ -76,6 +61,23 @@ def main():
             }
         }
         ]
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("-p", required=True)
+    args = p.parse_args()
+
+    if not API_KEY:
+        raise RuntimeError("OPENROUTER_API_KEY is not set")
+
+    client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
+    messages = [{"role": "user", "content": args.p}]
+    while True:
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools=tools
     )
 
         if not chat.choices or len(chat.choices) == 0:
@@ -83,22 +85,22 @@ def main():
         
         message = chat.choices[0].message
         messages.append(message)
+
+        if not message.tool_calls:
+            print(message.content)
+            break
         
-        if message.tool_calls:
-            for tool_call in message.tool_calls:
-                fn = tool_call.function
-                function = fn.name
-                args = json.loads(fn.arguments)
-                messages.append(
+        for tool_call in message.tool_calls:
+            fn = tool_call.function
+            function = fn.name
+            args = json.loads(fn.arguments)
+            messages.append(
                     {
                         "role": "tool",
                         "tool_call_id": tool_call.id,
                         "content": TOOLS[function](**args),
                     }
                 )
-        if chat.choices[0].finish_reason == "stop":
-            break
-    print(chat.choices[0].message.content)
 
 if __name__ == "__main__":
     main()
