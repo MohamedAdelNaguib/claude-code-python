@@ -9,9 +9,7 @@ API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 
 
-def read_file(tool_call) -> str:
-    arguments = json.loads(tool_call.function.arguments)
-    file_path = arguments.get("file_path")
+def read_file(file_path: str) -> str:
     with open(file_path, "r") as f:
         return f.read()
 
