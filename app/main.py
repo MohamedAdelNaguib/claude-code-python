@@ -13,9 +13,10 @@ def read_file(file_path: str) -> str:
     with open(file_path, "r") as f:
         return f.read()
 
-def write_file(file_path: str, content: str) -> None:
+def write_file(file_path: str, content: str) -> str:
     with open(file_path, "w") as f:
         f.write(content)
+    return f"File written to {file_path}"
 
 TOOLS = {
     "Read": read_file,
