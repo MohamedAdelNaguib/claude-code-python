@@ -13,9 +13,13 @@ def read_file(file_path: str) -> str:
     with open(file_path, "r") as f:
         return f.read()
 
+def write_file(file_path: str, content: str) -> None:
+    with open(file_path, "w") as f:
+        f.write(content)
 
 TOOLS = {
     "Read": read_file,
+    "Write": write_file,
 }
 
 
@@ -49,8 +53,30 @@ def main():
                     "required": ["file_path"]
                 }
             }
-        }]
-        )
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "Write",
+                "description": "Write content to a file",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "file_path": {
+                            "type": "string",
+                            "description": "The path to the file to write to"
+                        },
+                        "content": {
+                            "type": "string",
+                            "description": "The content to write to the file"
+                        }
+                    },
+                    "required": ["file_path", "content"]
+                }
+            }
+        }
+        ]
+    )
 
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
