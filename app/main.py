@@ -16,6 +16,10 @@ def read_file(tool_call) -> str:
         return f.read()
 
 
+TOOLS = {
+    "Read": read_file,
+}
+
 
 def main():
     p = argparse.ArgumentParser()
@@ -26,43 +30,51 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools=[{
-        "type": "function",
-        "function": {
-            "name": "Read",
-            "description": "Read and return the contents of a file",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "file_path": {
-                        "type": "string",
-                        "description": "The path to the file to read"
-                    }
-                },
-                "required": ["file_path"]
+    messages = [{"role": "user", "content": args.p}]
+    while True:
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools=[{
+            "type": "function",
+            "function": {
+                "name": "Read",
+                "description": "Read and return the contents of a file",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "file_path": {
+                            "type": "string",
+                            "description": "The path to the file to read"
+                        }
+                    },
+                    "required": ["file_path"]
+                }
             }
-        }
-    }]
-    )
+        }]
+        )
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
-
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
-    if chat.choices[0].message.tool_calls:
-        tool_call = chat.choices[0].message.tool_calls[0]
-        if tool_call.function.name == "Read":
-            print(read_file(tool_call))
-
-    else:
-        # TODO: Uncomment the following line to pass the first stage
-        print(chat.choices[0].message.content)
-
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
+        
+        message = chat.choices[0].message
+        messages.append(message)
+        
+        if message.tool_calls:
+            for tool_call in message.tool_calls:
+                fn = tool_call.function
+                function = fn.name
+                args = json.loads(fn.arguments)
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": TOOLS[function](**args),
+                    }
+                )
+        if chat.choices[0].finish_reason == "stop":
+            break
+    print(chat.choices[0].message.content)
 
 if __name__ == "__main__":
     main()
